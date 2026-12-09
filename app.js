@@ -144,6 +144,7 @@ function render(){
   if(keep)$('#newp').focus();
 }
 document.addEventListener('click',e=>{
+  const sm=e.target.closest('summary');if(sm){const d=sm.parentElement;setTimeout(()=>{if(d.dataset.k)ui[d.dataset.k]=d.open;},0);return;}
   const t=e.target.closest('button,.chip');if(!t)return;
   if(t.dataset.t){tab=t.dataset.t;sel=null;render();return;}
   if(t.id==='go'){ if(!st.rounds.length){const nr=E.makeRound(st);if(!nr){alert('Butuh minimal 4 pemain hadir.');return;}st.rounds.push(nr);save();} tab='ronde';sel=null;render();window.scrollTo(0,0);return;}
@@ -169,7 +170,6 @@ document.addEventListener('change',e=>{
   else if(t.dataset.s){const[ri,mi,side]=t.dataset.s.split(':');setScore(+ri,+mi,side,t.value);}
 });
 document.addEventListener('input',e=>{if(e.target.id==='rc-link')rc.link=e.target.value;else if(e.target.id==='rc-text')rc.text=e.target.value;});
-document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)ui[k]=e.target.open;},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newp')addPlayer(e.target.value);});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 window.padelHost={get state(){return st;},set state(v){st=v;save();render();},render};
