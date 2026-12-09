@@ -63,7 +63,7 @@ function vPemain(){
   const s=st.settings, hadir=st.players.filter(p=>p.present).length;
   const cta = st.rounds.length
     ? '<button class="a" id="go" style="width:100%;margin-top:10px">Lanjut ke ronde ' + cur().n + '</button>'
-    : '<button class="a" id="go" style="width:100%;margin-top:10px"' + (hadir<4?' disabled':'') + '>' + (hadir<4?'Butuh minimal 4 pemain hadir':'Mulai ronde 1 ('+hadir+' pemain)') + '</button>';
+    : '<button class="a" id="go" style="width:100%;margin-top:10px"' + (hadir<4?' disabled':'') + '>' + (hadir<4?'Butuh minimal 4 pemain hadir':'Mulai ronde 1 ('+hadir+' pemain, '+Math.min(s.courts,Math.floor(hadir/4))+' lapangan)') + '</button>';
   const rcOpen = ui.rc===null ? st.players.length===0 : ui.rc;
   return `<div class="card"><h2>Pemain (${hadir} hadir / ${st.players.length})</h2>
   <div class="row"><input id="newp" class="grow" placeholder="Nama pemain" maxlength="30"><button class="p" id="addp">Tambah</button></div>
@@ -119,14 +119,16 @@ function matchHtml(r,ri,editable){
     return `<div class="match"><div class="tag">Lapangan ${mi+1}</div>
     <div class="side"><div class="chips">${chips(m.a)}</div>${inp('a',m.sa)}</div><div class="vs">vs</div>
     <div class="side"><div class="chips">${chips(m.b)}</div>${inp('b',m.sb)}</div></div>`;}).join('')
-    +(r.byes.length?`<div class="tag">Istirahat: ${r.byes.map(id=>`<span class="chip ${sel===id?'sel':''}" ${editable?`data-chip="${id}"`:''}>${nm(id)}</span>`).join(' ')}</div>`:'');
+    +(r.byes.length?`<div class="byes"><span class="tag">Istirahat (${r.byes.length}):</span> ${r.byes.map(id=>`<span class="chip ${sel===id?'sel':''}" ${editable?`data-chip="${id}"`:''}>${nm(id)}</span>`).join(' ')}</div>`:'');
 }
 function vRonde(){
   const r=cur();
   if(!r)return `<div class="card"><h2>Belum ada ronde</h2><div class="tag">${st.players.filter(p=>p.present).length} pemain hadir.</div><button class="p" id="next" style="margin-top:8px">Mulai ronde 1</button></div>`;
   const hint=sel?`<div class="note">Pilih pemain lain untuk ditukar dengan <b>${nm(sel)}</b> (atau ketuk lagi untuk batal).</div>`:'<div class="tag" style="margin-bottom:8px">Ketuk dua nama untuk menukar posisi (sebelum skor diisi).</div>';
   const past=st.rounds.slice(0,-1).reverse().map((rr,i)=>{const ri=st.rounds.length-2-i;return `<details class="card"><summary>Ronde ${rr.n}</summary>${matchHtml(rr,ri,false)}</details>`;}).join('');
-  return `<div class="card"><h2>Ronde ${r.n}</h2>${anyScore(r)?'':hint}${matchHtml(r,st.rounds.length-1,!anyScore(r))}
+  const hadirN=st.players.filter(p=>p.present).length, cMax=st.settings.courts, cMaks=Math.floor(hadirN/4);
+  const ringkas=`<div class="tag" style="margin-bottom:6px">${hadirN} hadir · ${r.matches.length} lapangan dipakai · ${r.byes.length} istirahat</div>`+(r.matches.length<cMax?`<div class="note">Hanya ${r.matches.length} dari ${cMax} lapangan terisi karena ${cMaks<cMax?'pemain hadir '+hadirN+' (perlu 4 per lapangan). Tandai pemain lain “Hadir” di tab Pemain.':'jumlah pemain tidak habis dibagi 4 atau ada pasangan terkunci.'}</div>`:'');
+  return `<div class="card"><h2>Ronde ${r.n}</h2>${ringkas}${anyScore(r)?'':hint}${matchHtml(r,st.rounds.length-1,!anyScore(r))}
   <div class="row"><button class="a grow" id="next"${allScored(r)?'':' disabled'}>Ronde berikutnya</button>
   <button id="shuf"${anyScore(r)?' disabled':''}>Acak ulang</button><button class="d" id="undo">Hapus</button></div></div>${past}`;
 }
