@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='padelhost.v1', E=PadelEngine;
-let st=load(), tab='pemain', sel=null;
+let st=load(), tab='pemain', sel=null, rc={link:'',text:'',msg:'',busy:false};
 function blank(){return{settings:{mode:'mexicano',courts:2,totalPoints:24},players:[],rounds:[],nid:1};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players&&s.rounds&&s.settings)return s;}catch(e){}return blank();}
 function save(){localStorage.setItem(KEY,JSON.stringify(st));}
@@ -66,6 +66,7 @@ function vPemain(){
   <div class="row" style="margin-top:8px"><label class="grow">Lapangan <input type="number" id="courts" min="1" max="20" value="${s.courts}"></label>
   <label class="grow">Total poin/laga <input type="number" id="tp" min="0" max="99" value="${s.totalPoints}"></label></div>
   <div class="tag" style="margin-top:6px">Total poin 0 = skor bebas, isi kedua sisi.</div></div>
+  ${vReclub()}
   <div class="card"><h2>Pemain (${st.players.filter(p=>p.present).length} hadir / ${st.players.length})</h2>
   <div class="row"><input id="newp" class="grow" placeholder="Nama pemain" maxlength="30"><button class="p" id="addp">Tambah</button></div>
   <div style="margin-top:8px">${st.players.map(p=>`<div class="pl ${p.present?'':'off'}">
@@ -74,6 +75,36 @@ function vPemain(){
     <select data-pin="${p.id}" title="Partner tetap"><option value="">partner: acak</option>${st.players.filter(q=>q.id!==p.id).map(q=>`<option value="${q.id}"${p.pin===q.id?' selected':''}>🔒 ${esc(q.name)}</option>`).join('')}</select>
     <button class="d" data-del="${p.id}">✕</button></div>`).join('')||'<div class="tag">Belum ada pemain.</div>'}</div>
   <div class="tag" style="margin-top:8px">Pemain telat: biarkan “Belum”, tekan “Hadir” saat datang — ikut ronde berikutnya (atau langsung kalau ronde belum diisi skor). Peringkat memakai rata-rata poin per laga, jadi tidak dirugikan.</div></div>`;
+}
+function vReclub(){
+  const code=Reclub.extractCode(rc.link);
+  return `<div class="card"><h2>Impor pemain dari Reclub</h2>
+  <div class="row"><input id="rc-link" class="grow" inputmode="url" placeholder="Tempel link reclub.co/m/XXXXXX" value="${esc(rc.link)}"><button class="p" id="rc-fetch"${rc.busy?' disabled':''}>${rc.busy?'Mengambil…':'Ambil'}</button></div>
+  ${code?`<div class="tag" style="margin-top:6px">Kalau gagal otomatis: <a href="${Reclub.payloadUrl(code)}" target="_blank" rel="noopener">buka data Reclub</a>, pilih semua teksnya, salin, lalu tempel di bawah.</div>`:''}
+  <textarea id="rc-text" rows="3" placeholder="Atau tempel data Reclub / daftar nama (satu per baris)" style="width:100%;margin-top:8px;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(rc.text)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="a grow" id="rc-import">Impor pemain</button></div>
+  ${rc.msg?`<div class="note" style="margin-top:8px">${esc(rc.msg)}</div>`:''}
+  <div class="tag" style="margin-top:6px">Hanya peserta berstatus terkonfirmasi yang diambil. “Ambil” memakai proxy pihak ketiga (hanya kode event yang dikirim).</div></div>`;
+}
+function importNames(r){
+  let add=0,dup=0;
+  r.names.forEach(n=>{ if(st.players.some(p=>p.name.toLowerCase()===n.toLowerCase()))dup++; else{st.players.push({id:'p'+st.nid++,name:n,present:true,pin:null});add++;} });
+  save();
+  rc.msg=(r.title?r.title+' — ':'')+add+' pemain ditambahkan'+(dup?', '+dup+' sudah ada':'')+(r.skipped?', '+r.skipped+' tidak terkonfirmasi dilewati':'')+'.';
+  if(!r.names.length)rc.msg='Tidak ada nama yang bisa diimpor.';
+  else rc.text='';
+}
+async function rcFetch(){
+  const code=Reclub.extractCode(rc.link); if(!code){rc.msg='Link tidak dikenali. Contoh: https://reclub.co/m/97PNVE';render();return;}
+  rc.busy=true;rc.msg='';render();
+  const u=Reclub.payloadUrl(code),enc=encodeURIComponent(u);
+  const urls=[u,'https://api.allorigins.win/raw?url='+enc,'https://api.codetabs.com/v1/proxy/?quest='+enc];
+  let text=null;
+  for(const x of urls){ try{ const c=new AbortController(),t=setTimeout(()=>c.abort(),8000); const res=await fetch(x,{signal:c.signal}); clearTimeout(t); if(!res.ok)continue; const tx=await res.text(); if(tx.trim()[0]==='['){text=tx;break;} }catch(e){} }
+  rc.busy=false;
+  if(text==null){rc.msg='Gagal mengambil otomatis (Reclub memblokir akses langsung). Pakai tautan “buka data Reclub” lalu tempel hasilnya di bawah.';render();return;}
+  try{importNames(Reclub.parse(text));}catch(e){rc.msg='Data tidak bisa dibaca: '+e.message;}
+  render();
 }
 function matchHtml(r,ri,editable){
   const T=st.settings.totalPoints;
@@ -110,6 +141,8 @@ function render(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,.chip');if(!t)return;
   if(t.dataset.t){tab=t.dataset.t;sel=null;render();return;}
+  if(t.id==='rc-fetch')return rcFetch();
+  if(t.id==='rc-import'){try{importNames(Reclub.parse(rc.text));}catch(e){rc.msg='Data tidak bisa dibaca: '+e.message;}render();return;}
   if(t.id==='addp'){const i=$('#newp');addPlayer(i.value);return;}
   if(t.dataset.pres)return togglePresent(t.dataset.pres);
   if(t.dataset.del)return removePlayer(t.dataset.del);
@@ -125,9 +158,11 @@ document.addEventListener('change',e=>{
   if(t.id==='mode'){st.settings.mode=t.value;save();render();}
   else if(t.id==='courts'){st.settings.courts=Math.max(1,Math.min(20,parseInt(t.value,10)||1));save();render();}
   else if(t.id==='tp'){st.settings.totalPoints=Math.max(0,Math.min(99,parseInt(t.value,10)||0));save();render();}
+  else if(t.id==='rc-link'){rc.link=t.value;render();}
   else if(t.dataset.pin!==undefined)setPin(t.dataset.pin,t.value);
   else if(t.dataset.s){const[ri,mi,side]=t.dataset.s.split(':');setScore(+ri,+mi,side,t.value);}
 });
+document.addEventListener('input',e=>{if(e.target.id==='rc-link')rc.link=e.target.value;else if(e.target.id==='rc-text')rc.text=e.target.value;});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newp')addPlayer(e.target.value);});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 window.padelHost={get state(){return st;},set state(v){st=v;save();render();},render};
