@@ -84,7 +84,7 @@ function vReclub(){
   <textarea id="rc-text" rows="3" placeholder="Atau tempel data Reclub / daftar nama (satu per baris)" style="width:100%;margin-top:8px;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(rc.text)}</textarea>
   <div class="row" style="margin-top:8px"><button class="a grow" id="rc-import">Impor pemain</button></div>
   ${rc.msg?`<div class="note" style="margin-top:8px">${esc(rc.msg)}</div>`:''}
-  <div class="tag" style="margin-top:6px">Hanya peserta berstatus terkonfirmasi yang diambil. “Ambil” memakai proxy pihak ketiga (hanya kode event yang dikirim).</div></div>`;
+  <div class="tag" style="margin-top:6px">Hanya peserta berstatus terkonfirmasi yang diambil. “Ambil” memakai layanan pihak ketiga r.jina.ai (hanya link event publik yang dikirim).</div></div>`;
 }
 function importNames(r){
   let add=0,dup=0;
@@ -98,11 +98,11 @@ async function rcFetch(){
   const code=Reclub.extractCode(rc.link); if(!code){rc.msg='Link tidak dikenali. Contoh: https://reclub.co/m/97PNVE';render();return;}
   rc.busy=true;rc.msg='';render();
   const u=Reclub.payloadUrl(code),enc=encodeURIComponent(u);
-  const urls=[u,'https://api.allorigins.win/raw?url='+enc,'https://api.codetabs.com/v1/proxy/?quest='+enc];
+  const urls=['https://r.jina.ai/'+u,u];
   let text=null;
-  for(const x of urls){ try{ const c=new AbortController(),t=setTimeout(()=>c.abort(),8000); const res=await fetch(x,{signal:c.signal}); clearTimeout(t); if(!res.ok)continue; const tx=await res.text(); if(tx.trim()[0]==='['){text=tx;break;} }catch(e){} }
+  for(const x of urls){ try{ const c=new AbortController(),t=setTimeout(()=>c.abort(),20000); const res=await fetch(x,{signal:c.signal}); clearTimeout(t); if(!res.ok)continue; const tx=await res.text(); if(tx.includes('[{"data"')){text=tx;break;} }catch(e){} }
   rc.busy=false;
-  if(text==null){rc.msg='Gagal mengambil otomatis (Reclub memblokir akses langsung). Pakai tautan “buka data Reclub” lalu tempel hasilnya di bawah.';render();return;}
+  if(text==null){rc.msg='Gagal mengambil otomatis (layanan sedang sibuk atau event tertutup). Pakai tautan “buka data Reclub” lalu tempel hasilnya di bawah.';render();return;}
   try{importNames(Reclub.parse(text));}catch(e){rc.msg='Data tidak bisa dibaca: '+e.message;}
   render();
 }

@@ -37,6 +37,7 @@
     text = String(text || '').trim();
     if (!text) return { names: [], skipped: 0, title: '', source: 'kosong' };
     if (text.length > 3e6) throw new Error('teks terlalu besar');
+    if (text[0] !== '[') { const k = text.indexOf('[{"data"'); if (k > 0 && k < 2000) text = text.slice(k).trim(); } // buang pembungkus (mis. r.jina.ai)
     if (text[0] === '[') {
       let arr; try { arr = JSON.parse(text); } catch (e) { arr = null; }
       if (Array.isArray(arr)) {

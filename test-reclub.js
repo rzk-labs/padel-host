@@ -26,4 +26,7 @@ const t = R.parse('1. Ayu\n2) Bimo, Cici\n- ayu\n\n<script>x</script>');
 assert.strictEqual(t.source, 'daftar'); assert.strictEqual(t.names.slice(0,3).join(), 'Ayu,Bimo,Cici'); assert.strictEqual(t.names.length, 4); assert(!t.names.join('').includes('<'));
 assert.deepStrictEqual(R.parse('').names, []);
 assert.throws(() => R.parse('x'.repeat(3e6 + 1)));
+// pembungkus ala r.jina.ai
+const wrapped=['Title: ','','URL Source: https://reclub.co/m/X/_payload.json','','Markdown Content:',JSON.stringify(arr)].join(String.fromCharCode(10));
+assert.deepStrictEqual(R.parse(wrapped).names,['Ayu','Bimo']);
 console.log('Reclub: semua tes lolos');
