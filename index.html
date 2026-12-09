@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Padel Host</title>
+<meta name="theme-color" content="#0f3d2e">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f6f4ee;--card:#fff;--ink:#16211c;--mut:#6b7a72;--g:#0f3d2e;--acc:#c6f24a;--line:#e4e0d4;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,Segoe UI,sans-serif;padding-bottom:84px}
+header{background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:18px}header small{color:#b9d3c6}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:15px;color:var(--g)}
+.row{display:flex;gap:8px;align-items:center}.grow{flex:1}
+input,select,button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:10px;background:#fff;color:var(--ink)}
+input[type=number]{width:64px;text-align:center;font-weight:700}
+button{cursor:pointer}button.p{background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
+button.a{background:var(--acc);border-color:var(--acc);color:#10240a;font-weight:700}button.d{color:var(--red)}button:disabled{opacity:.4}
+.pl{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.pl:first-of-type{border-top:0}
+.pl .n{flex:1;font-weight:600}.off{opacity:.45}
+.tag{font-size:12px;color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;padding:14px 4px;background:none;color:var(--mut);font-weight:600}nav button.on{color:var(--g);box-shadow:inset 0 3px 0 var(--acc)}
+.match{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.side{display:flex;align-items:center;gap:8px;padding:4px 0}.chips{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 10px;border-radius:999px;background:#eef3ee;border:1px solid var(--line);font-weight:600}.chip.sel{background:var(--acc);border-color:#9bc21c}
+.vs{text-align:center;color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 4px;text-align:right;border-top:1px solid var(--line)}th:nth-child(2),td:nth-child(2){text-align:left}th{font-size:12px;color:var(--mut);border:0}
+td.big{font-weight:800}.note{background:#fff8dc;border:1px solid #efe1a0;border-radius:10px;padding:8px;font-size:14px;margin-bottom:10px}
+</style></head><body>
+<header><h1>Padel Host</h1><small id="sub"></small></header>
+<main id="app"></main>
+<nav><button data-t="pemain">Pemain</button><button data-t="ronde">Ronde</button><button data-t="klasemen">Klasemen</button></nav>
+<script src="engine.js"></script><script src="app.js"></script>
+</body></html>
