@@ -6,8 +6,8 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{--bg:#f6f4ee;--card:#fff;--ink:#16211c;--mut:#6b7a72;--g:#0f3d2e;--acc:#c6f24a;--line:#e4e0d4;--red:#c0392b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,Segoe UI,sans-serif;padding-bottom:84px}
-header{background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center}
+*{box-sizing:border-box}body{margin:0;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,Segoe UI,sans-serif;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+header{background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
 header h1{margin:0;font-size:18px}header small{color:#b9d3c6}
 main{max-width:640px;margin:0 auto;padding:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
@@ -28,6 +28,13 @@ nav button{flex:1;border:0;border-radius:0;padding:14px 4px;background:none;colo
 .vs{text-align:center;color:var(--mut);font-size:12px}
 table{width:100%;border-collapse:collapse}th,td{padding:7px 4px;text-align:right;border-top:1px solid var(--line)}th:nth-child(2),td:nth-child(2){text-align:left}th{font-size:12px;color:var(--mut);border:0}
 td.big{font-weight:800}.note{background:#fff8dc;border:1px solid #efe1a0;border-radius:10px;padding:8px;font-size:14px;margin-bottom:10px}
+@media (pointer:coarse){header{padding-top:calc(max(env(safe-area-inset-top),44px) + 6px)}}
+.fold{padding:0}.fold>summary{list-style:none;cursor:pointer;padding:14px 12px;font-weight:700;color:var(--g);display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:'▾';color:var(--mut)}.fold[open]>summary::after{content:'▴'}
+.fold>div,.fold>.row,.fold>.tag{margin-left:12px;margin-right:12px}.fold[open]{padding-bottom:12px}
+.pl select{max-width:112px;padding:8px 6px;font-size:14px}.pl button{padding:8px 10px;min-width:64px}
+.row{flex-wrap:wrap}
+textarea{box-sizing:border-box}
 </style></head><body>
 <header><h1>Padel Host</h1><small id="sub"></small></header>
 <main id="app"></main>

@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='padelhost.v1', E=PadelEngine;
-let st=load(), tab='pemain', sel=null, rc={link:'',text:'',msg:'',busy:false};
+let st=load(), tab='pemain', sel=null, rc={link:'',text:'',msg:'',busy:false,failed:false}, ui={rc:null,set:false};
 function blank(){return{settings:{mode:'mexicano',courts:2,totalPoints:24},players:[],rounds:[],nid:1};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players&&s.rounds&&s.settings)return s;}catch(e){}return blank();}
 function save(){localStorage.setItem(KEY,JSON.stringify(st));}
@@ -60,27 +60,32 @@ function tapChip(id){
 }
 
 function vPemain(){
-  const s=st.settings;
-  return `<div class="card"><h2>Pengaturan sesi</h2>
-  <div class="row"><select id="mode" class="grow"><option value="mexicano"${s.mode==='mexicano'?' selected':''}>Mexicano (urut peringkat)</option><option value="americano"${s.mode==='americano'?' selected':''}>Americano (acak merata)</option></select></div>
-  <div class="row" style="margin-top:8px"><label class="grow">Lapangan <input type="number" id="courts" min="1" max="20" value="${s.courts}"></label>
-  <label class="grow">Total poin/laga <input type="number" id="tp" min="0" max="99" value="${s.totalPoints}"></label></div>
-  <div class="tag" style="margin-top:6px">Total poin 0 = skor bebas, isi kedua sisi.</div></div>
-  ${vReclub()}
-  <div class="card"><h2>Pemain (${st.players.filter(p=>p.present).length} hadir / ${st.players.length})</h2>
+  const s=st.settings, hadir=st.players.filter(p=>p.present).length;
+  const cta = st.rounds.length
+    ? '<button class="a" id="go" style="width:100%;margin-top:10px">Lanjut ke ronde ' + cur().n + '</button>'
+    : '<button class="a" id="go" style="width:100%;margin-top:10px"' + (hadir<4?' disabled':'') + '>' + (hadir<4?'Butuh minimal 4 pemain hadir':'Mulai ronde 1 ('+hadir+' pemain)') + '</button>';
+  const rcOpen = ui.rc===null ? st.players.length===0 : ui.rc;
+  return `<div class="card"><h2>Pemain (${hadir} hadir / ${st.players.length})</h2>
   <div class="row"><input id="newp" class="grow" placeholder="Nama pemain" maxlength="30"><button class="p" id="addp">Tambah</button></div>
   <div style="margin-top:8px">${st.players.map(p=>`<div class="pl ${p.present?'':'off'}">
     <button data-pres="${p.id}" class="${p.present?'a':''}">${p.present?'Hadir':'Belum'}</button>
     <div class="n">${esc(p.name)}</div>
-    <select data-pin="${p.id}" title="Partner tetap"><option value="">partner: acak</option>${st.players.filter(q=>q.id!==p.id).map(q=>`<option value="${q.id}"${p.pin===q.id?' selected':''}>🔒 ${esc(q.name)}</option>`).join('')}</select>
-    <button class="d" data-del="${p.id}">✕</button></div>`).join('')||'<div class="tag">Belum ada pemain.</div>'}</div>
-  <div class="tag" style="margin-top:8px">Pemain telat: biarkan “Belum”, tekan “Hadir” saat datang — ikut ronde berikutnya (atau langsung kalau ronde belum diisi skor). Peringkat memakai rata-rata poin per laga, jadi tidak dirugikan.</div></div>`;
+    <select data-pin="${p.id}" title="Partner tetap"><option value="">acak</option>${st.players.filter(q=>q.id!==p.id).map(q=>`<option value="${q.id}"${p.pin===q.id?' selected':''}>🔒 ${esc(q.name)}</option>`).join('')}</select>
+    <button class="d" data-del="${p.id}">✕</button></div>`).join('')||'<div class="tag">Belum ada pemain. Tambah manual atau impor dari Reclub di bawah.</div>'}</div>
+  ${st.players.length?'<div class="tag" style="margin-top:8px">🔒 = partner tetap sepanjang sesi. Telat? biarkan “Belum”, tekan “Hadir” saat datang.</div>':''}
+  ${cta}</div>
+  <details class="card fold" data-k="rc"${rcOpen?' open':''}><summary>Impor pemain dari Reclub</summary>${vReclub()}</details>
+  <details class="card fold" data-k="set"${ui.set?' open':''}><summary>Pengaturan sesi · ${s.mode==='mexicano'?'Mexicano':'Americano'}, ${s.courts} lapangan, ${s.totalPoints} poin</summary>
+  <div class="row" style="margin-top:8px"><select id="mode" class="grow"><option value="mexicano"${s.mode==='mexicano'?' selected':''}>Mexicano (urut peringkat)</option><option value="americano"${s.mode==='americano'?' selected':''}>Americano (acak merata)</option></select></div>
+  <div class="row" style="margin-top:8px"><label class="grow">Lapangan <input type="number" id="courts" min="1" max="20" value="${s.courts}"></label>
+  <label class="grow">Total poin/laga <input type="number" id="tp" min="0" max="99" value="${s.totalPoints}"></label></div>
+  <div class="tag" style="margin-top:6px">Total poin 0 = skor bebas, isi kedua sisi.</div></details>`;
 }
 function vReclub(){
   const code=Reclub.extractCode(rc.link);
-  return `<div class="card"><h2>Impor pemain dari Reclub</h2>
+  return `<div style="margin-top:8px">
   <div class="row"><input id="rc-link" class="grow" inputmode="url" placeholder="Tempel link reclub.co/m/XXXXXX" value="${esc(rc.link)}"><button class="p" id="rc-fetch"${rc.busy?' disabled':''}>${rc.busy?'Mengambil…':'Ambil'}</button></div>
-  ${code?`<div class="tag" style="margin-top:6px">Kalau gagal otomatis: <a href="${Reclub.payloadUrl(code)}" target="_blank" rel="noopener">buka data Reclub</a>, pilih semua teksnya, salin, lalu tempel di bawah.</div>`:''}
+  ${code&&rc.failed?`<div class="tag" style="margin-top:6px">Kalau gagal otomatis: <a href="${Reclub.payloadUrl(code)}" target="_blank" rel="noopener">buka data Reclub</a>, pilih semua teksnya, salin, lalu tempel di bawah.</div>`:''}
   <textarea id="rc-text" rows="3" placeholder="Atau tempel data Reclub / daftar nama (satu per baris)" style="width:100%;margin-top:8px;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(rc.text)}</textarea>
   <div class="row" style="margin-top:8px"><button class="a grow" id="rc-import">Impor pemain</button></div>
   ${rc.msg?`<div class="note" style="margin-top:8px">${esc(rc.msg)}</div>`:''}
@@ -96,13 +101,13 @@ function importNames(r){
 }
 async function rcFetch(){
   const code=Reclub.extractCode(rc.link); if(!code){rc.msg='Link tidak dikenali. Contoh: https://reclub.co/m/97PNVE';render();return;}
-  rc.busy=true;rc.msg='';render();
+  rc.busy=true;rc.msg='';rc.failed=false;render();
   const u=Reclub.payloadUrl(code),enc=encodeURIComponent(u);
   const urls=['https://r.jina.ai/'+u,u];
   let text=null;
   for(const x of urls){ try{ const c=new AbortController(),t=setTimeout(()=>c.abort(),20000); const res=await fetch(x,{signal:c.signal}); clearTimeout(t); if(!res.ok)continue; const tx=await res.text(); if(tx.includes('[{"data"')){text=tx;break;} }catch(e){} }
   rc.busy=false;
-  if(text==null){rc.msg='Gagal mengambil otomatis (layanan sedang sibuk atau event tertutup). Pakai tautan “buka data Reclub” lalu tempel hasilnya di bawah.';render();return;}
+  if(text==null){rc.failed=true;rc.msg='Gagal mengambil otomatis (layanan sedang sibuk atau event tertutup). Pakai tautan “buka data Reclub” lalu tempel hasilnya di bawah.';render();return;}
   try{importNames(Reclub.parse(text));}catch(e){rc.msg='Data tidak bisa dibaca: '+e.message;}
   render();
 }
@@ -141,6 +146,7 @@ function render(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,.chip');if(!t)return;
   if(t.dataset.t){tab=t.dataset.t;sel=null;render();return;}
+  if(t.id==='go'){ if(!st.rounds.length){const nr=E.makeRound(st);if(!nr){alert('Butuh minimal 4 pemain hadir.');return;}st.rounds.push(nr);save();} tab='ronde';sel=null;render();window.scrollTo(0,0);return;}
   if(t.id==='rc-fetch')return rcFetch();
   if(t.id==='rc-import'){try{importNames(Reclub.parse(rc.text));}catch(e){rc.msg='Data tidak bisa dibaca: '+e.message;}render();return;}
   if(t.id==='addp'){const i=$('#newp');addPlayer(i.value);return;}
@@ -163,6 +169,7 @@ document.addEventListener('change',e=>{
   else if(t.dataset.s){const[ri,mi,side]=t.dataset.s.split(':');setScore(+ri,+mi,side,t.value);}
 });
 document.addEventListener('input',e=>{if(e.target.id==='rc-link')rc.link=e.target.value;else if(e.target.id==='rc-text')rc.text=e.target.value;});
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)ui[k]=e.target.open;},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newp')addPlayer(e.target.value);});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 window.padelHost={get state(){return st;},set state(v){st=v;save();render();},render};
